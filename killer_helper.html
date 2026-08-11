@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字组合计算器</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 380px;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 18px;
+            text-align: center;
+            color: #333;
+            margin: 0 0 14px 0;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 12px;
+        }
+        .form-group {
+            margin-bottom: 0;
+            min-width: 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 3px;
+            color: #555;
+            font-size: 13px;
+        }
+        input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input[type="number"]:focus, input[type="text"]:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+        button {
+            width: 100%;
+            padding: 9px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 6px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 14px;
+            padding: 10px 12px;
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            min-height: 40px;
+            font-size: 13px;
+            color: #333;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .error {
+            color: #dc3545;
+            margin: 0;
+        }
+        ul {
+            padding-left: 18px;
+            margin: 6px 0 0 0;
+        }
+        li {
+            margin-bottom: 2px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            user-select: none;
+        }
+        li:hover {
+            background-color: #e9ecef;
+        }
+        li.deleted {
+            text-decoration: line-through;
+            color: #adb5bd;
+        }
+        .result-hint {
+            font-size: 11px;
+            color: #6c757d;
+            margin: 3px 0 0 0;
+        }
+        p {
+            margin: 0 0 6px 0;
+        }
+        .result-title {
+            font-weight: bold;
+            color: #28a745;
+        }
+        .save-btn {
+            background-color: #28a745;
+            margin-top: 10px;
+        }
+        .save-btn:hover {
+            background-color: #1e7e34;
+        }
+        .save-btn:disabled {
+            background-color: #adb5bd;
+            cursor: not-allowed;
+        }
+        .saved-section {
+            margin-top: 16px;
+        }
+        .saved-title {
+            font-size: 14px;
+            color: #333;
+            margin: 0 0 8px 0;
+        }
+        .saved-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .saved-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            background-color: #f8f9fa;
+            font-size: 13px;
+        }
+        .saved-item .info {
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+        }
+        .saved-item .info:hover {
+            color: #007bff;
+        }
+        .saved-item .badge {
+            display: inline-block;
+            min-width: 20px;
+            text-align: center;
+            background-color: #007bff;
+            color: #fff;
+            border-radius: 10px;
+            padding: 1px 7px;
+            font-size: 12px;
+            margin-right: 6px;
+        }
+        .saved-item .meta {
+            color: #6c757d;
+            font-size: 12px;
+        }
+        .saved-item .time {
+            display: block;
+            margin-top: 2px;
+        }
+        .saved-item .del {
+            flex: none;
+            width: auto;
+            margin: 0 0 0 8px;
+            padding: 4px 10px;
+            font-size: 12px;
+            background-color: #dc3545;
+        }
+        .saved-item .del:hover {
+            background-color: #b02a37;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>数字组合计算器</h1>
+    <div class="form-grid">
+        <div class="form-group">
+            <label for="count">数字个数 (count):</label>
+            <input type="number" id="count" placeholder="例如: 3 (范围 1-9)" min="1" max="9" onblur="onCountBlur(this)" oninput="updateSumRange()">
+        </div>
+        <div class="form-group">
+            <label for="sum">数字之和 (sum): <span id="sumRangeHint">范围 1-45</span></label>
+            <input type="number" id="sum" placeholder="例如: 9" min="1" max="45" onblur="onSumBlur(this)">
+        </div>
+        <div class="form-group">
+            <label for="include">必包含的数字 (选填):</label>
+            <input type="text" id="include" placeholder="空格或逗号隔开，例如: 1, 3">
+        </div>
+        <div class="form-group">
+            <label for="exclude">必不包含的数字 (选填):</label>
+            <input type="text" id="exclude" placeholder="空格或逗号隔开，例如: 4 5">
+        </div>
+    </div>
+    <button onclick="calculate()">计算组合</button>
+    
+    <div class="result" id="result">
+        等待输入...
+    </div>
+
+    <button id="saveBtn" class="save-btn" onclick="saveCurrent()" disabled>保存当前结果</button>
+
+    <div class="saved-section" id="savedSection" style="display:none;">
+        <h2 class="saved-title">已保存列表</h2>
+        <ul class="saved-list" id="savedList"></ul>
+    </div>
+</div>
+
+<script>
+    // 当前有效的结果状态（供保存使用）
+    let currentResult = null; // { count, sum, include, exclude, combos: [...] }
+    // 已保存列表
+    let savedRecords = [];
+    let savedCounter = 0;
+
+    const STORAGE_KEY = 'numberComboSavedRecords';
+
+    // 格式化当前时间为 YYYY-MM-DD HH:mm:ss
+    function formatNow() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} `
+             + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+
+    // 从 localStorage 载入已保存数据
+    function loadFromStorage() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const data = JSON.parse(raw);
+                savedRecords = data.records || [];
+                savedCounter = data.counter || 0;
+            }
+        } catch (e) {
+            savedRecords = [];
+            savedCounter = 0;
+        }
+    }
+
+    // 将已保存数据写入 localStorage
+    function persistToStorage() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                records: savedRecords,
+                counter: savedCounter
+            }));
+        } catch (e) {
+            // 忽略存储异常（如隐私模式）
+        }
+    }
+
+    // 根据 count 计算 sum 的合法范围
+    // 最小和 = 1+2+...+count；最大和 = 9+8+...+(9-count+1)
+    function getSumRange(count) {
+        const min = count * (count + 1) / 2;
+        const max = count * (19 - count) / 2;
+        return { min, max };
+    }
+
+    // 通用取整/边界修正
+    function clampInput(input, min, max) {
+        if (input.value === "") return;
+        let val = parseFloat(input.value);
+        if (isNaN(val) || val < min) {
+            input.value = min;
+        } else if (val > max) {
+            input.value = max;
+        } else {
+            input.value = Math.floor(val);
+        }
+    }
+
+    // count 失焦：先校正 count，再动态更新 sum 的范围
+    function onCountBlur(input) {
+        clampInput(input, 1, 9);
+        updateSumRange();
+    }
+
+    // 根据当前 count 更新 sum 的 min/max、提示文案，并修正已有的 sum 值
+    function updateSumRange() {
+        const countInput = document.getElementById('count');
+        const sumInput = document.getElementById('sum');
+        const count = parseInt(countInput.value);
+
+        let min = 1, max = 45;
+        if (!isNaN(count) && count >= 1 && count <= 9) {
+            const range = getSumRange(count);
+            min = range.min;
+            max = range.max;
+        }
+
+        sumInput.min = min;
+        sumInput.max = max;
+        document.getElementById('sumRangeHint').textContent = `范围 ${min}-${max}`;
+
+        // 若 sum 已有值，按新范围重新修正
+        if (sumInput.value !== "") {
+            clampInput(sumInput, min, max);
+        }
+    }
+
+    // sum 失焦：按当前 count 对应的动态范围校正
+    function onSumBlur(input) {
+        const count = parseInt(document.getElementById('count').value);
+        let min = 1, max = 45;
+        if (!isNaN(count) && count >= 1 && count <= 9) {
+            const range = getSumRange(count);
+            min = range.min;
+            max = range.max;
+        }
+        clampInput(input, min, max);
+    }
+
+    function parseInputList(str) {
+        if (!str || !str.trim()) return [];
+        // 用空格或逗号分割，转为数字，过滤掉非数字及不在 1-9 范围内的字符，并去重
+        return Array.from(new Set(
+            str.trim().split(/[\s,]+/).map(Number).filter(n => !isNaN(n) && n >= 1 && n <= 9)
+        ));
+    }
+
+    function calculate() {
+        let countInput = document.getElementById('count');
+        let sumInput = document.getElementById('sum');
+        
+        const count = parseInt(countInput.value);
+        const sum = parseInt(sumInput.value);
+        const resultDiv = document.getElementById('result');
+        const saveBtn = document.getElementById('saveBtn');
+
+        // 每次重新计算前，清空当前结果状态并禁用保存按钮
+        currentResult = null;
+        saveBtn.disabled = true;
+
+        if (isNaN(count) || isNaN(sum)) {
+            resultDiv.innerHTML = '<p class="error">请输入 count 和 sum 的值。</p>';
+            return;
+        }
+
+        const includeStr = document.getElementById('include').value;
+        const excludeStr = document.getElementById('exclude').value;
+        const mustInclude = parseInputList(includeStr);
+        const mustNotInclude = parseInputList(excludeStr);
+
+        // 检查规则冲突
+        if (mustInclude.some(num => mustNotInclude.includes(num))) {
+            resultDiv.innerHTML = '<p class="error">冲突：某些数字同时存在于“必包含”和“必不包含”中。</p>';
+            return;
+        }
+        if (mustInclude.length > count) {
+            resultDiv.innerHTML = '<p class="error">错误：“必包含”的数字个数超过了限制的总个数。</p>';
+            return;
+        }
+        
+        const result = [];
+        
+        // 使用回溯法找出所有组合
+        function backtrack(start, currentCombo, currentSum) {
+            if (currentCombo.length === count && currentSum === sum) {
+                // 判断是否包含了所有必须包含的数字
+                const hasAllMustInclude = mustInclude.every(num => currentCombo.includes(num));
+                if (hasAllMustInclude) {
+                    result.push([...currentCombo]);
+                }
+                return;
+            }
+            if (currentCombo.length >= count || currentSum >= sum) {
+                return;
+            }
+            
+            for (let i = start; i <= 9; i++) {
+                // 如果是必不包含的数字，直接跳过
+                if (mustNotInclude.includes(i)) continue;
+
+                currentCombo.push(i);
+                backtrack(i + 1, currentCombo, currentSum + i);
+                currentCombo.pop();
+            }
+        }
+        
+        backtrack(1, [], 0);
+        
+        // 渲染结果
+        if (result.length === 0) {
+            resultDiv.innerHTML = '<p class="error">没有找到符合条件的组合。</p>';
+        } else {
+            let html = `<p class="result-title">共找到 ${result.length} 种组合：</p>`;
+            html += `<p class="result-hint">点击组合可标记删除（删除线），再次点击取消。</p><ul>`;
+            result.forEach((combo, idx) => {
+                html += `<li data-index="${idx}" onclick="toggleDelete(this)">[${combo.join(', ')}]</li>`;
+            });
+            html += '</ul>';
+            resultDiv.innerHTML = html;
+
+            // 记录当前结果状态，允许保存
+            currentResult = {
+                count: count,
+                sum: sum,
+                include: includeStr.trim(),
+                exclude: excludeStr.trim(),
+                combos: result.map(c => c.slice())
+            };
+            saveBtn.disabled = false;
+        }
+    }
+
+    // 点击组合切换删除标记状态
+    function toggleDelete(li) {
+        li.classList.toggle('deleted');
+    }
+
+    // 保存当前结果到列表
+    function saveCurrent() {
+        if (!currentResult) return;
+
+        // 收集当前结果中每个组合的删除状态
+        const lis = document.querySelectorAll('#result li');
+        const deletedFlags = [];
+        lis.forEach(li => deletedFlags.push(li.classList.contains('deleted')));
+        const deletedCount = deletedFlags.filter(Boolean).length;
+
+        savedCounter++;
+        savedRecords.push({
+            id: savedCounter,
+            count: currentResult.count,
+            sum: currentResult.sum,
+            include: currentResult.include,
+            exclude: currentResult.exclude,
+            combos: currentResult.combos.map(c => c.slice()),
+            deletedFlags: deletedFlags,
+            total: currentResult.combos.length,
+            deletedCount: deletedCount,
+            savedAt: formatNow()
+        });
+
+        persistToStorage();
+        renderSavedList();
+    }
+
+    // 渲染已保存列表
+    function renderSavedList() {
+        const section = document.getElementById('savedSection');
+        const listEl = document.getElementById('savedList');
+
+        if (savedRecords.length === 0) {
+            section.style.display = 'none';
+            listEl.innerHTML = '';
+            return;
+        }
+
+        section.style.display = 'block';
+        let html = '';
+        savedRecords.forEach((rec, i) => {
+            html += `<li class="saved-item">
+                <div class="info" onclick="loadSaved(${rec.id})" title="点击载入该项数据">
+                    <span class="badge">${i + 1}</span>
+                    count=${rec.count}, sum=${rec.sum}
+                    <span class="meta">（结果 ${rec.total - rec.deletedCount}/${rec.total}）</span>
+                    <span class="meta time">${rec.savedAt}</span>
+                </div>
+                <button class="del" onclick="deleteSaved(${rec.id})">删除</button>
+            </li>`;
+        });
+        listEl.innerHTML = html;
+    }
+
+    // 从已保存列表中删除某项
+    function deleteSaved(id) {
+        savedRecords = savedRecords.filter(rec => rec.id !== id);
+        persistToStorage();
+        renderSavedList();
+    }
+
+    // 点击已保存项：载入其全部数据（输入框 + 结果 + 删除标记）
+    function loadSaved(id) {
+        const rec = savedRecords.find(r => r.id === id);
+        if (!rec) return;
+
+        // 1. 还原四个输入框
+        document.getElementById('count').value = rec.count;
+        document.getElementById('sum').value = rec.sum;
+        document.getElementById('include').value = rec.include;
+        document.getElementById('exclude').value = rec.exclude;
+
+        // 2. 同步 sum 范围提示
+        updateSumRange();
+
+        // 3. 还原结果列表（含删除标记）
+        const resultDiv = document.getElementById('result');
+        let html = `<p class="result-title">共找到 ${rec.total} 种组合：</p>`;
+        html += `<p class="result-hint">点击组合可标记删除（删除线），再次点击取消。</p><ul>`;
+        rec.combos.forEach((combo, idx) => {
+            const cls = rec.deletedFlags[idx] ? ' class="deleted"' : '';
+            html += `<li data-index="${idx}"${cls} onclick="toggleDelete(this)">[${combo.join(', ')}]</li>`;
+        });
+        html += '</ul>';
+        resultDiv.innerHTML = html;
+
+        // 4. 还原当前结果状态，允许再次保存
+        currentResult = {
+            count: rec.count,
+            sum: rec.sum,
+            include: rec.include,
+            exclude: rec.exclude,
+            combos: rec.combos.map(c => c.slice())
+        };
+        document.getElementById('saveBtn').disabled = false;
+    }
+
+    // 页面加载时：从本地存储恢复已保存列表并渲染
+    loadFromStorage();
+    renderSavedList();
+</script>
+
+</body>
+</html>
